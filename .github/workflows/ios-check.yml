@@ -1,0 +1,18 @@
+name: ios-check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-ios
+      - run: |
+          set +e
+          for p in storage music spotify youtube subsonic local state ui views; do
+            echo "===== $p" >> ios-errors.txt
+            cargo check -p $p --target aarch64-apple-ios --keep-going --message-format short >> ios-errors.txt 2>&1
+            echo "exit $?" >> ios-errors.txt
+          done
+          grep -E "^=====|^exit|error" ios-errors.txt | head -200
+      - uses: actions/upload-artifact@v4
+        with: {name: ios-errors, path: ios-errors.txt}
